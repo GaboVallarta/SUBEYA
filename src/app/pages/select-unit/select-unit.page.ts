@@ -8,11 +8,13 @@ import {
   IonTitle,
   IonContent,
   IonButton,
+  IonButtons,
   IonIcon,
   IonCard,
   IonCardHeader,
   IonCardTitle,
-  IonCardContent
+  IonCardContent,
+  IonModal
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -21,7 +23,9 @@ import {
   chevronUpOutline,
   peopleOutline,
   mapOutline,
-  locationOutline
+  locationOutline,
+  expandOutline,
+  closeOutline
 } from 'ionicons/icons';
 import { SupabaseService } from '../../services/supabase';
 
@@ -37,22 +41,29 @@ import { SupabaseService } from '../../services/supabase';
     IonTitle,
     IonContent,
     IonButton,
+    IonButtons,
     IonIcon,
     IonCard,
     IonCardHeader,
     IonCardTitle,
-    IonCardContent
+    IonCardContent,
+    IonModal
   ]
 })
 export class SelectUnitPage implements OnInit, AfterViewInit {
   private map: any;
-  private markersLayer = L.layerGroup(); 
-  
+  private markersLayer = L.layerGroup();
+
+  private modalMap: any;
+  private modalMarkersLayer = L.layerGroup();
+  mapaCompletoAbierto: boolean = false;
+
   numeroCamion: string = '###';
   menuAbierto: boolean = false;
   estadoCapacidad: string = 'Vacío';
   ultimaUbicacionTexto: string = '';
   paradas: any[] = [];
+  private ultimaUbicacionData: any = null;
 
   constructor(
     private router: Router,
@@ -66,7 +77,9 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
       chevronUpOutline,
       peopleOutline,
       mapOutline,
-      locationOutline
+      locationOutline,
+      expandOutline,
+      closeOutline
     });
   }
 
@@ -74,17 +87,15 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     this.initMap();
   }
 
-  // Añade este método en tu SelectUnitPage
   ionViewDidEnter() {
     if (this.map) {
-      this.map.invalidateSize(); // Fuerza a Leaflet a recalcular el contenedor completo
+      this.map.invalidateSize();
     }
   }
-  // Inicializar el mapa base (centrado por defecto)
+
   initMap() {
     if (this.map) return;
 
-    // Coordenadas iniciales (puedes ajustarlas al centro de tu ruta)
     this.map = L.map('map').setView([20.6597, -103.3496], 13);
 
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
@@ -94,10 +105,33 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
 
     this.markersLayer.addTo(this.map);
 
-    // Forzar redibujado inicial
     setTimeout(() => {
       this.map.invalidateSize();
     }, 100);
+  }
+
+  abrirMapaCompleto() {
+    this.mapaCompletoAbierto = true;
+  }
+
+  onModalMapaAbierto() {
+    if (!this.modalMap) {
+      this.modalMap = L.map('map-modal').setView([20.6597, -103.3496], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19,
+        attribution: '© OpenStreetMap'
+      }).addTo(this.modalMap);
+      this.modalMarkersLayer.addTo(this.modalMap);
+    }
+
+    setTimeout(() => {
+      this.modalMap.invalidateSize();
+      this.pintarEnMapa(this.modalMap, this.modalMarkersLayer, this.paradas, this.ultimaUbicacionData, this.numeroCamion);
+    }, 100);
+  }
+
+  cerrarMapaCompleto() {
+    this.mapaCompletoAbierto = false;
   }
 
   async ngOnInit() {
@@ -106,7 +140,6 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
 
     if (idRuta) {
       this.numeroCamion = nombreVisual ? nombreVisual.toUpperCase() : 'UNIDAD';
-      // Pasamos el nombreVisual para que el mapa sepa qué color pintar desde el inicio
       await this.cargarDatosPorIdRuta(idRuta, this.numeroCamion);
       this.cdr.detectChanges();
     }
@@ -116,7 +149,6 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     this.menuAbierto = !this.menuAbierto;
   }
 
-  // Al seleccionar del menú flotante
   async seleccionarCamion(idRuta: string, nombreVisual: string) {
     this.numeroCamion = nombreVisual.toUpperCase();
     this.menuAbierto = false;
@@ -125,7 +157,6 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     this.cdr.detectChanges();
   }
 
-  // Método principal para buscar por ID de ruta y actualizar ocupación, paradas y mapa
   async cargarDatosPorIdRuta(rutaId: string, nombreCamion: string) {
     console.log(`🔍 [DEBUG] Buscando unidad por ID de ruta: "${rutaId}"`);
 
@@ -139,22 +170,18 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
         return;
       }
 
-      console.log('✅ [DEBUG] Unidad encontrada por ID:', unidadData);
-
-      // Consultar la ocupación
       const ocupacion = await this.supabaseService.getUltimaOcupacion(unidadData.id);
       const totalPasajeros = ocupacion?.pasajeros_totales || 0;
       this.estadoCapacidad = this.calcularEstadoCapacidad(totalPasajeros);
-      console.log(`📊 [DEBUG] Pasajeros totales: ${totalPasajeros} | Estado: "${this.estadoCapacidad}"`);
 
-      // Consultar las paradas de la ruta
       const listaParadas = await this.supabaseService.getParadasPorRuta(rutaId);
       if (listaParadas.length > 0) {
         this.paradas = listaParadas;
       }
 
-      // Consultar la última ubicación
       const ultimaUbicacion = await this.supabaseService.getUltimaUbicacion(unidadData.id);
+      this.ultimaUbicacionData = ultimaUbicacion;
+
       if (ultimaUbicacion && ultimaUbicacion.paradas) {
         const nombreParada = (ultimaUbicacion.paradas as any).nombre_parada;
         this.ultimaUbicacionTexto = `Última detección en: ${nombreParada}`;
@@ -162,39 +189,48 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
         this.ultimaUbicacionTexto = 'Sin registros recientes de ubicación';
       }
 
-      // 🗺️ PINTAR EN EL MAPA
-      this.actualizarMapaConRutaYParadas(listaParadas, ultimaUbicacion, nombreCamion);
+      this.actualizarMapaConRutaYParadas(this.paradas, this.ultimaUbicacionData, nombreCamion);
 
     } catch (err) {
       console.error('❌ [DEBUG] Excepción al buscar por ID:', err);
     }
   }
 
-  // Función para dibujar la línea de ruta y los pines en Leaflet
   actualizarMapaConRutaYParadas(paradas: any[], ultimaUbicacion: any, nombreCamion: string) {
-    if (!this.map) return;
+    if (this.map) {
+      this.pintarEnMapa(this.map, this.markersLayer, paradas, ultimaUbicacion, nombreCamion);
+    }
+    if (this.modalMap && this.mapaCompletoAbierto) {
+      this.pintarEnMapa(this.modalMap, this.modalMarkersLayer, paradas, ultimaUbicacion, nombreCamion);
+    }
+  }
 
-    // Limpiamos pines anteriores
-    this.markersLayer.clearLayers();
+ private pintarEnMapa(
+    targetMap: any,
+    targetLayer: L.LayerGroup,
+    paradas: any[],
+    ultimaUbicacion: any,
+    nombreCamion: string
+  ) {
+    targetLayer.clearLayers();
 
-    // Definir color según el camión (Azul para C-110, Rojo para C-72)
     const colorRuta = nombreCamion.includes('110') ? '#3880ff' : '#eb444a';
-
     const latLngs: L.LatLngExpression[] = [];
+    const ultimaParadaId = ultimaUbicacion?.parada_id || ultimaUbicacion?.paradas?.id;
+    const ultimaParadaNombre = ultimaUbicacion?.paradas?.nombre_parada;
 
     paradas.forEach((parada, index) => {
-      // Validar que la parada tenga lat y lng en tu BD
-      if (parada.lat && parada.lng) {
-        const coord: [number, number] = [parada.lat, parada.lng];
+      if (parada.latitud != null && parada.longitud != null) {
+        const coord: [number, number] = [Number(parada.latitud), Number(parada.longitud)];
         latLngs.push(coord);
 
-        // Detectar si esta parada es la última registrada
-        const esUltima = ultimaUbicacion && ultimaUbicacion.paradas?.nombre_parada === parada.nombre_parada;
+        const esUltima =
+          (ultimaParadaId && parada.id === ultimaParadaId) ||
+          (ultimaParadaNombre && parada.nombre_parada === ultimaParadaNombre);
 
-        // Crear pin personalizado
         const iconoPin = L.divIcon({
           className: 'custom-pin',
-          html: `<div style="background-color: ${esUltima ? '#ffc409' : colorRuta}; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 10px;">${index + 1}</div>`,
+          html: `<div style="background-color: ${esUltima ? '#ffc409' : colorRuta}; width: 24px; height: 24px; border-radius: 50%; border: 2px solid white; box-shadow: 0 2px 5px rgba(0,0,0,0.3); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold; font-size: 10px;">${parada.orden ?? index + 1}</div>`,
           iconSize: [24, 24]
         });
 
@@ -206,17 +242,14 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
           marker.bindPopup(`<b>Parada:</b> ${parada.nombre_parada}`);
         }
 
-        this.markersLayer.addLayer(marker);
+        targetLayer.addLayer(marker);
       }
     });
 
-    // Dibujar la línea de la ruta que conecta las paradas
     if (latLngs.length > 0) {
       const polyline = L.polyline(latLngs, { color: colorRuta, weight: 5, opacity: 0.7 });
-      this.markersLayer.addLayer(polyline);
-
-      // Centrar el mapa automáticamente en la ruta
-      this.map.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+      targetLayer.addLayer(polyline);
+      targetMap.fitBounds(polyline.getBounds(), { padding: [50, 50] });
     }
   }
 

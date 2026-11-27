@@ -1,6 +1,5 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="success">
-
     <ion-title class="ion-text-center">Subeya</ion-title>
   </ion-toolbar>
 </ion-header>
@@ -15,18 +14,16 @@
         <ion-icon [name]="menuAbierto ? 'chevron-up-outline' : 'chevron-down-outline'" slot="end"></ion-icon>
       </ion-button>
 
-      <!-- MINI MENÚ FLOTANTE -->
+      <!-- MINI MENÚ FLOTANTE (Botones en verde) -->
       <div *ngIf="menuAbierto" class="mini-menu"
         style="margin-top: 10px; background: rgba(255, 255, 255, 0.95); padding: 12px; border-radius: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.2); display: flex; flex-direction: column; gap: 8px; z-index: 10;">
         <p style="text-align: center; font-weight: bold; color: #333; margin: 0 0 5px 0; font-size: 14px;">Cambiar unidad:</p>
-        
-        <!-- Pasamos el ID exacto de la ruta/unidad -->
-        <ion-button color="primary" expand="block" shape="round" (click)="seleccionarCamion('b1e4b232-ea33-48ad-b876-080a75953729', 'C-110')">
+
+        <ion-button color="success" expand="block" shape="round" (click)="seleccionarCamion('b1e4b232-ea33-48ad-b876-080a75953729', 'C-110')">
           🚎 Camión C-110
         </ion-button>
-        
-        <!-- Reemplaza este ID con el UUID real de tu C-72 si es diferente -->
-        <ion-button color="danger" expand="block" shape="round" (click)="seleccionarCamion('42444e2e-2c36-44ed-8d03-05ebed687f7f', 'C-72')">
+
+        <ion-button color="success" expand="block" shape="round" (click)="seleccionarCamion('42444e2e-2c36-44ed-8d03-05ebed687f7f', 'C-72')">
           🚌 Camión C-72
         </ion-button>
       </div>
@@ -53,27 +50,33 @@
       </ion-card-content>
     </ion-card>
 
-   <!-- SECCIÓN DE MAPA INTERACTIVO Y PARADAS -->
+    <!-- SECCIÓN DE MAPA Y PARADAS -->
     <ion-card style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
       <ion-card-header>
         <ion-card-title style="font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #333;">
-          <ion-icon name="map-outline" color="primary"></ion-icon>
-          Ruta y Paradas en Tiempo Real
+          <ion-icon name="map-outline" color="success"></ion-icon>
+          Ruta y Paradas
         </ion-card-title>
       </ion-card-header>
       <ion-card-content>
-        
-        <!-- Contenedor real del Mapa con Leaflet -->
-        <div id="map" style="width: 100%; height: 300px; border-radius: 12px; margin-bottom: 15px; z-index: 1;"></div>
 
-        <!-- LISTA DINÁMICA DE PARADAS -->
+        <!-- Mapa chico -->
+        <div id="map" style="width: 100%; height: 220px; border-radius: 12px; margin-bottom: 12px; z-index: 1;"></div>
+
+        <!-- Botón para abrir mapa completo -->
+        <ion-button expand="block" fill="outline" color="success" shape="round" style="margin-bottom: 16px;" (click)="abrirMapaCompleto()">
+          <ion-icon name="expand-outline" slot="start"></ion-icon>
+          Ver mapa completo
+        </ion-button>
+
+        <!-- LISTA DE PARADAS ABAJO DEL MAPA -->
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <p style="font-weight: bold; color: #475569; font-size: 14px; margin: 0 0 4px 0;">Paradas de la ruta:</p>
-          
-          <div *ngFor="let parada of paradas; let i = index" 
+
+          <div *ngFor="let parada of paradas; let i = index"
                style="display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #f8fafc; border-radius: 10px; border: 1px solid #e2e8f0;">
             <div style="display: flex; align-items: center; gap: 10px;">
-              <span style="background: #3880ff; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold;">
+              <span style="background: #2dd36f; color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: bold;">
                 {{ parada.orden || (i + 1) }}
               </span>
               <span style="font-size: 14px; color: #1e293b; font-weight: 500;">
@@ -88,6 +91,25 @@
 
       </ion-card-content>
     </ion-card>
+
+    <!-- MODAL DE MAPA COMPLETO -->
+    <ion-modal [isOpen]="mapaCompletoAbierto" (didPresent)="onModalMapaAbierto()" (didDismiss)="cerrarMapaCompleto()">
+      <ng-template>
+        <ion-header>
+          <ion-toolbar color="success">
+            <ion-title>Mapa Completo - {{ numeroCamion }}</ion-title>
+            <ion-buttons slot="end">
+              <ion-button (click)="cerrarMapaCompleto()">
+                <ion-icon name="close-outline" slot="icon-only"></ion-icon>
+              </ion-button>
+            </ion-buttons>
+          </ion-toolbar>
+        </ion-header>
+        <ion-content [fullscreen]="true">
+          <div id="map-modal" style="width: 100%; height: 100%;"></div>
+        </ion-content>
+      </ng-template>
+    </ion-modal>
 
   </div>
 </ion-content>

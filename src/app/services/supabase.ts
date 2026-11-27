@@ -62,19 +62,20 @@ export class SupabaseService {
     return data;
   }
 
-  async getParadasPorRuta(rutaId: string) {
-    const { data, error } = await this.supabase
-      .from('paradas')
-      .select('*')
-      .eq('ruta_id', rutaId)
-      .order('orden', { ascending: true });
+ async getParadasPorRuta(rutaId: string) {
+  const { data, error } = await this.supabase
+    .from('paradas')
+    .select('*')
+    .eq('ruta_id', rutaId)
+    .order('orden', { ascending: true });
 
-    if (error) {
-      console.error('Error al obtener paradas:', error);
-      return [];
-    }
-    return data;
+  if (error) {
+    console.error('❌ Error al obtener paradas:', error);
+    return [];
   }
+
+  return data || [];
+}
 
   async getUltimaUbicacion(unidadId: string) {
     const { data, error } = await this.supabase
