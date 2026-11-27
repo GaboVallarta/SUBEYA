@@ -3,7 +3,7 @@ import { Routes } from '@angular/router';
 export const routes: Routes = [
   {
     path: '',
-    redirectTo: 'home',
+    redirectTo: 'login',
     pathMatch: 'full'
   },
   {
@@ -13,5 +13,9 @@ export const routes: Routes = [
   {
     path: 'select-unit/:id',
     loadComponent: () => import('./pages/select-unit/select-unit.page').then(m => m.SelectUnitPage)
+  },
+  {
+    path: 'login',
+    loadComponent: () => import('./pages/login/login.page').then( m => m.LoginPage)
   }
 ];

@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 110" width="420" height="110">
+  
+  <path d="M54 14 C31 14 13 32 13 55 C13 83 49 104 52 106 C53 107 55 107 56 106 C59 104 95 83 95 55 C95 32 77 14 54 14 Z" fill="#FFFFFF" />
+  
+  <rect x="38" y="35" width="32" height="36" rx="6" fill="#0B8F4D" />
+  <rect x="42" y="40" width="24" height="13" rx="2" fill="#FFFFFF" />
+  <circle cx="45" cy="61" r="2.6" fill="#FFFFFF" />
+  <circle cx="63" cy="61" r="2.6" fill="#FFFFFF" />
+
+  
+  <circle cx="94" cy="20" r="9" fill="#9BE31F" />
+
+  
+  <text x="116" y="76" font-family="system-ui, -apple-system, &#39;Segoe UI&#39;, Roboto, sans-serif" font-weight="800" font-size="68" letter-spacing="-2" fill="#FFFFFF">subeya</text>
+</svg>

@@ -1,0 +1,81 @@
+<ion-header [translucent]="true">
+  <ion-toolbar color="subeya">
+    <ion-title class="ion-text-center">
+      <img
+        src="assets/icon/encabezado.svg"
+        alt="Subeya"
+        style="height: 32px; vertical-align: middle;"
+      />
+    </ion-title>
+  </ion-toolbar>
+</ion-header>
+
+<ion-content [fullscreen]="true" class="ion-padding">
+  <div style="display: flex; flex-direction: column; justify-content: center; height: 100%; max-width: 400px; margin: 0 auto; gap: 16px;">
+
+    <div style="text-align: center; margin-bottom: 10px;">
+      <h2>{{ esRegistro ? 'Crear cuenta' : 'Iniciar sesión' }}</h2>
+      <p style="color: #666;">
+        {{ esRegistro ? 'Ingresa tus datos para registrarte' : 'Ingresa tu correo y contraseña' }}
+      </p>
+    </div>
+
+    <!-- Campo de nombre solo visible al crear cuenta -->
+    <ion-item fill="outline" *ngIf="esRegistro">
+      <ion-input
+        label="Nombre"
+        labelPlacement="floating"
+        type="text"
+        [(ngModel)]="nombre"
+        placeholder="Tu nombre">
+      </ion-input>
+    </ion-item>
+
+    <ion-item fill="outline">
+      <ion-input
+        label="Correo electrónico"
+        labelPlacement="floating"
+        type="email"
+        [(ngModel)]="email"
+        placeholder="ejemplo@correo.com">
+      </ion-input>
+    </ion-item>
+
+    <ion-item fill="outline">
+      <ion-input
+        label="Contraseña"
+        labelPlacement="floating"
+        type="password"
+        [(ngModel)]="password"
+        placeholder="••••••••">
+      </ion-input>
+    </ion-item>
+
+    <p *ngIf="mensajeError" style="color: #eb444a; font-size: 14px; text-align: center; margin: 0;">
+      {{ mensajeError }}
+    </p>
+
+    <p *ngIf="mensajeExito" style="color: #2dd36f; font-size: 14px; text-align: center; margin: 0;">
+      {{ mensajeExito }}
+    </p>
+
+    <ion-button
+      color="success"
+      expand="block"
+      shape="round"
+      size="large"
+      [disabled]="cargando"
+      (click)="procesarFormulario()">
+      {{ cargando ? 'Procesando...' : (esRegistro ? 'Crear cuenta' : 'Entrar') }}
+    </ion-button>
+
+    <ion-button
+      fill="clear"
+      color="medium"
+      expand="block"
+      (click)="alternarModo()">
+      {{ esRegistro ? '¿Ya tienes cuenta? Inicia sesión' : '¿No tienes cuenta? Crear usuario' }}
+    </ion-button>
+
+  </div>
+</ion-content>

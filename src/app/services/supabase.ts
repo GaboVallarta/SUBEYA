@@ -97,4 +97,128 @@ export class SupabaseService {
     }
     return data;
   }
+
+  // Registrar usuario con correo, contraseña y crear su perfil
+  async registrarUsuario(email: string, password: string, nombre: string) {
+    const { data, error } = await this.supabase.auth.signUp({
+      email,
+      password,
+    });
+
+    if (error) throw error;
+
+    // Si se creó el usuario en auth.users, insertamos su fila en la tabla 'perfiles'
+    if (data.user) {
+      const { error: perfilError } = await this.supabase
+        .from('perfiles')
+        .insert([
+          {
+            id: data.user.id,
+            nombre: nombre,
+            email: email,
+            rol: 'pasajero' // Valor por defecto
+          }
+        ]);
+
+      if (perfilError) {
+        console.error('Error al crear perfil:', perfilError);
+      }
+    }
+
+    return data;
+  }
+
+  // Iniciar sesión clásico con correo y contraseña
+  async iniciarSesion(email: string, password: string) {
+    const { data, error } = await this.supabase.auth.signInWithPassword({
+      email,
+      password,
+    });
+
+    if (error) throw error;
+    return data;
+  }
+
+  // Cerrar sesión
+  async cerrarSesion() {
+    await this.supabase.auth.signOut();
+  }
+
+  // Obtener usuario actual
+  async getUsuarioActual() {
+    const { data } = await this.supabase.auth.getUser();
+    return data.user;
+  }
+
+
+  // Obtener comentarios de una ruta específica (con nombre del autor si hay relación con perfiles)
+  async getComentariosPorRuta(rutaId: string) {
+    const { data: comentariosData, error } = await this.supabase
+      .from('comentarios')
+      .select('id, usuario_id, ruta_id, contenido, creado_en')
+      .eq('ruta_id', rutaId)
+      .order('creado_en', { ascending: false });
+
+    if (error || !comentariosData) {
+      console.error('❌ Error al obtener comentarios:', error);
+      return [];
+    }
+
+    const userIds = [...new Set(comentariosData.map((c) => c.usuario_id).filter(Boolean))];
+    let mapaNombres: Record<string, string> = {};
+
+    if (userIds.length > 0) {
+      const { data: perfilesData } = await this.supabase
+        .from('perfiles')
+        .select('id, nombre')
+        .in('id', userIds);
+
+      if (perfilesData) {
+        mapaNombres = Object.fromEntries(
+          perfilesData.map((p) => [p.id, p.nombre])
+        );
+      }
+    }
+
+    return comentariosData.map((c) => ({
+      ...c,
+      autor_nombre: mapaNombres[c.usuario_id] || 'Usuario'
+    }));
+  }
+
+  // Publicar un nuevo comentario ligado a ruta_id y al usuario autenticado
+  async crearComentario(rutaId: string, contenido: string) {
+    const { data: authData, error: authError } = await this.supabase.auth.getUser();
+    if (authError || !authData?.user) {
+      throw new Error('Debes iniciar sesión para comentar.');
+    }
+
+    const { data, error } = await this.supabase
+      .from('comentarios')
+      .insert([
+        {
+          usuario_id: authData.user.id,
+          ruta_id: rutaId,
+          contenido: contenido.trim()
+        }
+      ])
+      .select(`
+        id,
+        usuario_id,
+        ruta_id,
+        contenido,
+        creado_en,
+        perfiles ( nombre )
+      `)
+      .single();
+
+    if (error) {
+      console.error('❌ Error al crear comentario:', error);
+      throw error;
+    }
+
+    return data;
+  }
+
+
 }

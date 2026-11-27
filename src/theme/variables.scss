@@ -1,2 +1,22 @@
 // For information on how to create your own theme, please refer to:
 // https://ionicframework.com/docs/theming/
+:root {
+  --ion-color-subeya: #0B8F4D;
+  --ion-color-subeya-rgb: 11, 143, 77;
+  --ion-color-subeya-contrast: #ffffff;
+  --ion-color-subeya-contrast-rgb: 255, 255, 255;
+  --ion-color-subeya-shade: #0a7e44;
+  --ion-color-subeya-tint: #239a5f;
+
+  --subeya-noche: #063B24;
+  --subeya-lima: #9BE31F;
+}
+
+.ion-color-subeya {
+  --ion-color-base: var(--ion-color-subeya);
+  --ion-color-base-rgb: var(--ion-color-subeya-rgb);
+  --ion-color-contrast: var(--ion-color-subeya-contrast);
+  --ion-color-contrast-rgb: var(--ion-color-subeya-contrast-rgb);
+  --ion-color-shade: var(--ion-color-subeya-shade);
+  --ion-color-tint: var(--ion-color-subeya-tint);
+}

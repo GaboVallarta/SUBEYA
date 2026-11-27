@@ -1,6 +1,12 @@
 <ion-header [translucent]="true">
-  <ion-toolbar color="success">
-    <ion-title class="ion-text-center">Subeya</ion-title>
+  <ion-toolbar color="subeya">
+    <ion-title class="ion-text-center">
+      <img
+        src="assets/icon/encabezado.svg"
+        alt="Subeya"
+        style="height: 32px; vertical-align: middle;"
+      />
+    </ion-title>
   </ion-toolbar>
 </ion-header>
 
@@ -110,6 +116,68 @@
         </ion-content>
       </ng-template>
     </ion-modal>
+
+    <!-- SECCIÓN DE COMENTARIOS POR RUTA -->
+    <ion-card style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
+      <ion-card-header>
+        <ion-card-title style="font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #333;">
+          <ion-icon name="chatbubble-ellipses-outline" color="success"></ion-icon>
+          Comentarios de la ruta ({{ comentarios.length }})
+        </ion-card-title>
+      </ion-card-header>
+      <ion-card-content>
+
+        <!-- Formulario para escribir y publicar -->
+        <div style="display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px;">
+          <ion-item fill="outline" style="--border-radius: 12px;">
+            <ion-input
+              label="Escribe un comentario sobre esta ruta"
+              labelPlacement="floating"
+              type="text"
+              [(ngModel)]="nuevoComentario"
+              placeholder="Ej. Viene con espacio o tarda en pasar...">
+            </ion-input>
+          </ion-item>
+
+          <p *ngIf="errorComentario" style="color: #eb444a; font-size: 13px; margin: 0;">
+            {{ errorComentario }}
+          </p>
+
+          <ion-button
+            color="success"
+            expand="block"
+            shape="round"
+            [disabled]="enviandoComentario"
+            (click)="publicarComentario()">
+            <ion-icon name="send-outline" slot="start"></ion-icon>
+            {{ enviandoComentario ? 'Publicando...' : 'Publicar comentario' }}
+          </ion-button>
+        </div>
+
+        <!-- Lista de comentarios -->
+        <div *ngIf="comentarios.length === 0" style="text-align: center; color: #64748b; font-size: 14px; padding: 12px 0;">
+          Aún no hay comentarios para esta ruta. ¡Sé el primero en aportar!
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 10px;">
+          <div *ngFor="let c of comentarios"
+               style="padding: 12px 14px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+              <span style="font-size: 13px; font-weight: bold; color: #1e293b;">
+                {{ c.perfiles?.nombre || 'Pasajero' }}
+              </span>
+              <span style="font-size: 11px; color: #94a3b8;">
+                {{ c.creado_en | date:'short' }}
+              </span>
+            </div>
+            <p style="margin: 0; font-size: 14px; color: #334155;">
+              {{ c.contenido }}
+            </p>
+          </div>
+        </div>
+
+      </ion-card-content>
+    </ion-card>
 
   </div>
 </ion-content>

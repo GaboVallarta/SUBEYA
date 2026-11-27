@@ -1,6 +1,7 @@
 import { Component, OnInit, ChangeDetectorRef, AfterViewInit } from '@angular/core';
 import * as L from 'leaflet';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { Router, ActivatedRoute } from '@angular/router';
 import {
   IonHeader,
@@ -14,7 +15,9 @@ import {
   IonCardHeader,
   IonCardTitle,
   IonCardContent,
-  IonModal
+  IonModal,
+  IonItem,
+  IonInput
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -25,7 +28,9 @@ import {
   mapOutline,
   locationOutline,
   expandOutline,
-  closeOutline
+  closeOutline,
+  chatbubbleEllipsesOutline,
+  sendOutline
 } from 'ionicons/icons';
 import { SupabaseService } from '../../services/supabase';
 
@@ -36,6 +41,7 @@ import { SupabaseService } from '../../services/supabase';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
     IonHeader,
     IonToolbar,
     IonTitle,
@@ -47,7 +53,9 @@ import { SupabaseService } from '../../services/supabase';
     IonCardHeader,
     IonCardTitle,
     IonCardContent,
-    IonModal
+    IonModal,
+    IonItem,
+    IonInput
   ]
 })
 export class SelectUnitPage implements OnInit, AfterViewInit {
@@ -65,6 +73,13 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   paradas: any[] = [];
   private ultimaUbicacionData: any = null;
 
+  // Estado para comentarios de la ruta
+  rutaActualId: string = '';
+  comentarios: any[] = [];
+  nuevoComentario: string = '';
+  enviandoComentario: boolean = false;
+  errorComentario: string = '';
+
   constructor(
     private router: Router,
     private route: ActivatedRoute,
@@ -79,7 +94,9 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
       mapOutline,
       locationOutline,
       expandOutline,
-      closeOutline
+      closeOutline,
+      chatbubbleEllipsesOutline,
+      sendOutline
     });
   }
 
@@ -159,6 +176,7 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
 
   async cargarDatosPorIdRuta(rutaId: string, nombreCamion: string) {
     console.log(`🔍 [DEBUG] Buscando unidad por ID de ruta: "${rutaId}"`);
+    this.rutaActualId = rutaId;
 
     try {
       const { data: unidadData, error: errorUnidad } = await this.supabaseService.getUnidades()
@@ -191,8 +209,42 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
 
       this.actualizarMapaConRutaYParadas(this.paradas, this.ultimaUbicacionData, nombreCamion);
 
+      // Cargar comentarios ligados a esta ruta
+      this.comentarios = await this.supabaseService.getComentariosPorRuta(rutaId);
+
     } catch (err) {
       console.error('❌ [DEBUG] Excepción al buscar por ID:', err);
+    }
+  }
+
+  async publicarComentario() {
+    this.errorComentario = '';
+
+    if (!this.nuevoComentario.trim()) {
+      this.errorComentario = 'Escribe algo antes de publicar.';
+      return;
+    }
+
+    if (!this.rutaActualId) {
+      this.errorComentario = 'No hay una ruta seleccionada.';
+      return;
+    }
+
+    this.enviandoComentario = true;
+    this.cdr.detectChanges();
+
+    try {
+      const creado = await this.supabaseService.crearComentario(
+        this.rutaActualId,
+        this.nuevoComentario
+      );
+      this.comentarios = [creado, ...this.comentarios];
+      this.nuevoComentario = '';
+    } catch (err: any) {
+      this.errorComentario = err?.message || 'No se pudo guardar el comentario.';
+    } finally {
+      this.enviandoComentario = false;
+      this.cdr.detectChanges();
     }
   }
 
@@ -205,7 +257,7 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     }
   }
 
- private pintarEnMapa(
+  private pintarEnMapa(
     targetMap: any,
     targetLayer: L.LayerGroup,
     paradas: any[],
