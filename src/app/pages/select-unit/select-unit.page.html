@@ -58,7 +58,7 @@
   <div id="container" style="max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
 
     <!-- BANNER CON DESPLEGABLE PARA CAMBIAR DE UNIDAD -->
-    <div class="camion-banner" style="position: relative; width: 100%;">
+    <div id="seccion-unidad" class="camion-banner" style="position: relative; width: 100%;">
       <ion-button expand="block" color="warning" shape="round" class="banner-activo" (click)="toggleMenu()">
         CAMIÓN: {{ numeroCamion }}
         <ion-icon [name]="menuAbierto ? 'chevron-up-outline' : 'chevron-down-outline'" slot="end"></ion-icon>
@@ -80,7 +80,7 @@
     </div>
 
     <!-- SECCIÓN DE CAPACIDAD (Basada en los 5 estados) -->
-    <ion-card style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
+    <ion-card id="seccion-capacidad" style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
       <ion-card-header>
         <ion-card-title
           style="font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #333;">
@@ -101,7 +101,7 @@
     </ion-card>
 
     <!-- SECCIÓN DE MAPA Y PARADAS -->
-    <ion-card style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
+    <ion-card id="seccion-mapa" style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
       <ion-card-header>
         <ion-card-title style="font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #333;">
           <ion-icon name="map-outline" color="success"></ion-icon>
@@ -162,7 +162,7 @@
     </ion-modal>
 
     <!-- SECCIÓN DE COMENTARIOS POR RUTA -->
-    <ion-card style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
+    <ion-card id="seccion-comentarios" style="border-radius: 16px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin: 0; background: #ffffff;">
       <ion-card-header>
         <ion-card-title style="font-size: 18px; font-weight: bold; display: flex; align-items: center; gap: 8px; color: #333;">
           <ion-icon name="chatbubble-ellipses-outline" color="success"></ion-icon>
@@ -206,14 +206,35 @@
         <div style="display: flex; flex-direction: column; gap: 10px;">
           <div *ngFor="let c of comentarios"
                style="padding: 12px 14px; background: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px;">
               <span style="font-size: 13px; font-weight: bold; color: #1e293b;">
-  {{ c.autor_nombre || c.perfiles?.nombre || 'Usuario' }}
-</span>
-              <span style="font-size: 11px; color: #94a3b8;">
-                {{ c.creado_en | date:'short' }}
+                {{ c.autor_nombre || c.perfiles?.nombre || 'Usuario' }}
               </span>
+
+              <div style="display: flex; align-items: center; gap: 6px;">
+                <span style="font-size: 11px; color: #94a3b8;">
+                  {{ c.creado_en | date:'short' }}
+                </span>
+
+                <ion-button
+                  *ngIf="esAdmin || c.usuario_id === usuarioActualId"
+                  fill="clear"
+                  color="danger"
+                  size="small"
+                  style="--padding-start: 4px; --padding-end: 4px; margin: 0; height: 24px;"
+                  (click)="borrarComentario(c.id)"
+                  aria-label="Eliminar comentario">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="3 6 5 6 21 6"></polyline>
+                    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+                    <path d="M10 11v6"></path>
+                    <path d="M14 11v6"></path>
+                    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+                  </svg>
+                </ion-button>
+              </div>
             </div>
+
             <p style="margin: 0; font-size: 14px; color: #334155;">
               {{ c.contenido }}
             </p>

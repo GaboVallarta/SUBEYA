@@ -140,6 +140,19 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     this.mapaCompletoAbierto = true;
   }
 
+
+  private async cargarEstadoUsuario() {
+    try {
+      const user = await this.supabaseService.getUsuarioActual();
+      this.usuarioActualId = user?.id || null;
+      this.esAdmin = await this.supabaseService.esUsuarioAdmin();
+      console.log('🛡️ [ADMIN CHECK]', { usuarioActualId: this.usuarioActualId, esAdmin: this.esAdmin });
+      this.cdr.detectChanges();
+    } catch (err) {
+      console.error('❌ Error al cargar estado de usuario/admin:', err);
+    }
+  }
+
   onModalMapaAbierto() {
     if (!this.modalMap) {
       this.modalMap = L.map('map-modal').setView([20.6597, -103.3496], 13);
@@ -161,17 +174,16 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   }
 
   async ngOnInit() {
+    await this.cargarEstadoUsuario();
+
     const idRuta = this.route.snapshot.paramMap.get('id');
     const nombreVisual = this.route.snapshot.queryParamMap.get('nombre');
     if (idRuta) {
       this.numeroCamion = nombreVisual ? nombreVisual.toUpperCase() : 'UNIDAD';
       await this.cargarDatosPorIdRuta(idRuta, this.numeroCamion);
-      this.cdr.detectChanges();
     }
-    const user = await this.supabaseService.getUsuarioActual();
-    this.usuarioActualId = user?.id || null;
-    this.esAdmin = await this.supabaseService.esUsuarioAdmin();
 
+    this.cdr.detectChanges();
   }
 
   toggleMenu() {
@@ -375,18 +387,18 @@ async cerrarSesion() {
 }
 
 async borrarComentario(comentarioId: string) {
-  const confirmar = window.confirm('¿Seguro que deseas eliminar este comentario?');
-  if (!confirmar) return;
+    const confirmar = window.confirm('¿Seguro que deseas eliminar este comentario?');
+    if (!confirmar) return;
 
-  try {
-    await this.supabaseService.eliminarComentario(comentarioId);
-    // Quitarlo de la lista en pantalla al instante
-    this.comentarios = this.comentarios.filter((c) => c.id !== comentarioId);
-  } catch (error) {
-    console.error('❌ Error al eliminar comentario:', error);
-    alert('No se pudo eliminar el comentario.');
+    try {
+      await this.supabaseService.eliminarComentario(comentarioId);
+      this.comentarios = this.comentarios.filter((c) => c.id !== comentarioId);
+      this.cdr.detectChanges();
+    } catch (error) {
+      console.error('❌ Error al eliminar comentario:', error);
+      alert('No se pudo eliminar el comentario.');
+    }
   }
-}
 
 
 
