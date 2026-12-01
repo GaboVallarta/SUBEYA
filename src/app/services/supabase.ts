@@ -235,6 +235,71 @@ export class SupabaseService {
       autor_nombre: perfilData?.['nombre'] || user.user_metadata?.['nombre'] || user.email || 'Usuario'
     };
   }
+  // Verificar si el usuario actual tiene rol 'admin'
+  async esUsuarioAdmin(): Promise<boolean> {
+    const user = await this.getUsuarioActual();
+    if (!user) return false;
+
+    const { data, error } = await this.supabase
+      .from('perfiles')
+      .select('rol')
+      .eq('id', user.id)
+      .single();
+
+    if (error || !data) return false;
+    return data['rol'] === 'admin';
+  }
+
+  // 1. Borrar cualquier comentario (admin o propio según RLS)
+  async eliminarComentario(comentarioId: string) {
+    const { error } = await this.supabase
+      .from('comentarios')
+      .delete()
+      .eq('id', comentarioId);
+
+    if (error) throw error;
+  }
+
+  // 2. Agregar una nueva ruta
+  async crearRuta(codigo: string, descripcion: string) {
+    const { data, error } = await this.supabase
+      .from('rutas')
+      .insert([{ codigo: codigo.trim(), descripcion: descripcion.trim() }])
+      .select()
+      .single();
+
+    if (error) throw error;
+    return data;
+  }
+
+  // 3. Eliminar una ruta
+  async eliminarRuta(rutaId: string) {
+    const { error } = await this.supabase
+      .from('rutas')
+      .delete()
+      .eq('id', rutaId);
+
+    if (error) throw error;
+  }
+
+  // 4. Obtener lista de usuarios (solo funciona si es admin por RLS)
+  async getTodosLosPerfiles() {
+    const { data, error } = await this.supabase
+      .from('perfiles')
+      .select('id, nombre, email, rol, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  // 5. Banear / eliminar usuario mediante RPC
+  async banearUsuario(usuarioId: string) {
+    const { error } = await this.supabase
+      .rpc('eliminar_usuario_admin', { target_user_id: usuarioId });
+
+    if (error) throw error;
+  }
 
 
 }

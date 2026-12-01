@@ -7,8 +7,52 @@
         style="height: 32px; vertical-align: middle;"
       />
     </ion-title>
+
+    <ion-buttons slot="end">
+      <ion-button (click)="abrirMenuNavegacion($event)" aria-label="Menú" style="--color: #ffffff;">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+          <line x1="3" y1="6" x2="21" y2="6"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="3" y1="18" x2="21" y2="18"></line>
+        </svg>
+      </ion-button>
+    </ion-buttons>
   </ion-toolbar>
 </ion-header>
+
+<!-- MENÚ DESPLEGABLE DE NAVEGACIÓN Y SESIÓN -->
+<ion-popover [isOpen]="menuNavAbierto" [event]="eventoMenuNav" (didDismiss)="menuNavAbierto = false">
+  <ng-template>
+    <ion-list lines="none" style="padding: 6px 0; min-width: 210px;">
+      <ion-item button detail="false" (click)="irASeccion('unidad')">
+        <ion-icon name="bus-outline" slot="start" color="success"></ion-icon>
+        <ion-label>Seleccionar camión</ion-label>
+      </ion-item>
+
+      <ion-item button detail="false" (click)="irASeccion('capacidad')">
+        <ion-icon name="people-outline" slot="start" color="success"></ion-icon>
+        <ion-label>Capacidad</ion-label>
+      </ion-item>
+
+      <ion-item button detail="false" (click)="irASeccion('mapa')">
+        <ion-icon name="map-outline" slot="start" color="success"></ion-icon>
+        <ion-label>Mapa</ion-label>
+      </ion-item>
+
+      <ion-item button detail="false" (click)="irASeccion('comentarios')">
+        <ion-icon name="chatbubble-ellipses-outline" slot="start" color="success"></ion-icon>
+        <ion-label>Comentarios</ion-label>
+      </ion-item>
+
+      <div style="height: 1px; background: #e2e8f0; margin: 6px 12px;"></div>
+
+      <ion-item button detail="false" (click)="cerrarSesion()">
+        <ion-icon name="log-out-outline" slot="start" color="danger"></ion-icon>
+        <ion-label style="color: #eb444a; font-weight: 600;">Cerrar sesión</ion-label>
+      </ion-item>
+    </ion-list>
+  </ng-template>
+</ion-popover>
 
 <ion-content [fullscreen]="true" class="ion-padding">
   <div id="container" style="max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">

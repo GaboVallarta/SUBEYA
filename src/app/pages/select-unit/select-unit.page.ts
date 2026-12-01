@@ -17,7 +17,10 @@ import {
   IonCardContent,
   IonModal,
   IonItem,
-  IonInput
+  IonInput,
+  IonPopover,
+  IonList,
+  IonLabel
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -55,7 +58,11 @@ import { SupabaseService } from '../../services/supabase';
     IonCardContent,
     IonModal,
     IonItem,
-    IonInput
+    IonInput,
+    IonPopover,
+    IonList,
+    IonLabel
+
   ]
 })
 export class SelectUnitPage implements OnInit, AfterViewInit {
@@ -79,6 +86,8 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   nuevoComentario: string = '';
   enviandoComentario: boolean = false;
   errorComentario: string = '';
+  esAdmin = false;
+  usuarioActualId: string | null = null;
 
   constructor(
     private router: Router,
@@ -154,12 +163,15 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   async ngOnInit() {
     const idRuta = this.route.snapshot.paramMap.get('id');
     const nombreVisual = this.route.snapshot.queryParamMap.get('nombre');
-
     if (idRuta) {
       this.numeroCamion = nombreVisual ? nombreVisual.toUpperCase() : 'UNIDAD';
       await this.cargarDatosPorIdRuta(idRuta, this.numeroCamion);
       this.cdr.detectChanges();
     }
+    const user = await this.supabaseService.getUsuarioActual();
+    this.usuarioActualId = user?.id || null;
+    this.esAdmin = await this.supabaseService.esUsuarioAdmin();
+
   }
 
   toggleMenu() {
@@ -329,4 +341,53 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
         return { 'background': '#f1f5f9', 'color': '#475569', 'border': '1px solid #cbd5e1' };
     }
   }
+
+
+  menuNavAbierto = false;
+eventoMenuNav: any;
+
+abrirMenuNavegacion(ev: Event) {
+  this.eventoMenuNav = ev;
+  this.menuNavAbierto = true;
+}
+
+irASeccion(seccion: 'unidad' | 'capacidad' | 'mapa' | 'comentarios') {
+  this.menuNavAbierto = false;
+
+  if (seccion === 'unidad') {
+    this.menuAbierto = true;
+  }
+
+  setTimeout(() => {
+    const el = document.getElementById(`seccion-${seccion}`);
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 120);
+}
+
+async cerrarSesion() {
+  this.menuNavAbierto = false;
+  try {
+    await this.supabaseService.cerrarSesion();
+    await this.router.navigateByUrl('/login', { replaceUrl: true });
+  } catch (error) {
+    console.error('❌ Error al cerrar sesión:', error);
+  }
+}
+
+async borrarComentario(comentarioId: string) {
+  const confirmar = window.confirm('¿Seguro que deseas eliminar este comentario?');
+  if (!confirmar) return;
+
+  try {
+    await this.supabaseService.eliminarComentario(comentarioId);
+    // Quitarlo de la lista en pantalla al instante
+    this.comentarios = this.comentarios.filter((c) => c.id !== comentarioId);
+  } catch (error) {
+    console.error('❌ Error al eliminar comentario:', error);
+    alert('No se pudo eliminar el comentario.');
+  }
+}
+
+
+
 }
