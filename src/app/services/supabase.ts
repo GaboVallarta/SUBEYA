@@ -100,28 +100,38 @@ export class SupabaseService {
 
   // Registrar usuario con correo, contraseña y crear su perfil
   async registrarUsuario(email: string, password: string, nombre: string) {
+    const nombreLimpio = nombre.trim();
+
     const { data, error } = await this.supabase.auth.signUp({
       email,
       password,
+      options: {
+        data: {
+          nombre: nombreLimpio
+        }
+      }
     });
 
     if (error) throw error;
 
-    // Si se creó el usuario en auth.users, insertamos su fila en la tabla 'perfiles'
     if (data.user) {
       const { error: perfilError } = await this.supabase
         .from('perfiles')
-        .insert([
-          {
-            id: data.user.id,
-            nombre: nombre,
-            email: email,
-            rol: 'pasajero' // Valor por defecto
-          }
-        ]);
+        .upsert(
+          [
+            {
+              id: data.user.id,
+              nombre: nombreLimpio,
+              email: email,
+              rol: 'pasajero'
+            }
+          ],
+          { onConflict: 'id' }
+        );
 
       if (perfilError) {
-        console.error('Error al crear perfil:', perfilError);
+        console.error('Error al crear/actualizar perfil:', perfilError);
+        throw perfilError;
       }
     }
 
@@ -168,14 +178,14 @@ export class SupabaseService {
     let mapaNombres: Record<string, string> = {};
 
     if (userIds.length > 0) {
-      const { data: perfilesData } = await this.supabase
-        .from('perfiles')
-        .select('id, nombre')
-        .in('id', userIds);
+      const { data: perfilesData, error: rpcError } = await this.supabase
+        .rpc('obtener_nombres_perfiles', { p_ids: userIds });
 
-      if (perfilesData) {
+      if (rpcError) {
+        console.error('❌ Error al obtener nombres de perfiles:', rpcError);
+      } else if (perfilesData) {
         mapaNombres = Object.fromEntries(
-          perfilesData.map((p) => [p.id, p.nombre])
+          perfilesData.map((p: any) => [p.id, p['nombre']])
         );
       }
     }
@@ -187,29 +197,25 @@ export class SupabaseService {
   }
 
   // Publicar un nuevo comentario ligado a ruta_id y al usuario autenticado
+ // Publicar un nuevo comentario ligado a ruta_id y al usuario autenticado
   async crearComentario(rutaId: string, contenido: string) {
     const { data: authData, error: authError } = await this.supabase.auth.getUser();
     if (authError || !authData?.user) {
       throw new Error('Debes iniciar sesión para comentar.');
     }
 
+    const user = authData.user;
+
     const { data, error } = await this.supabase
       .from('comentarios')
       .insert([
         {
-          usuario_id: authData.user.id,
+          usuario_id: user.id,
           ruta_id: rutaId,
           contenido: contenido.trim()
         }
       ])
-      .select(`
-        id,
-        usuario_id,
-        ruta_id,
-        contenido,
-        creado_en,
-        perfiles ( nombre )
-      `)
+      .select('id, usuario_id, ruta_id, contenido, creado_en')
       .single();
 
     if (error) {
@@ -217,7 +223,17 @@ export class SupabaseService {
       throw error;
     }
 
-    return data;
+    // Buscar el nombre en 'perfiles' por el id del usuario autenticado
+    const { data: perfilData } = await this.supabase
+      .from('perfiles')
+      .select('nombre')
+      .eq('id', user.id)
+      .single();
+
+    return {
+      ...data,
+      autor_nombre: perfilData?.['nombre'] || user.user_metadata?.['nombre'] || user.email || 'Usuario'
+    };
   }
 
 
