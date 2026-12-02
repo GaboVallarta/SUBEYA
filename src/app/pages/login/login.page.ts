@@ -38,7 +38,11 @@ export class LoginPage {
   mensajeError: string = '';
   mensajeExito: string = '';
   cargando: boolean = false;
+  mostrarPassword = false;
 
+  toggleMostrarPassword() {
+    this.mostrarPassword = !this.mostrarPassword;
+  }
   constructor(
     private supabaseService: SupabaseService,
     private router: Router,

@@ -300,6 +300,39 @@ export class SupabaseService {
 
     if (error) throw error;
   }
+  async getEstadoBaneoActual(): Promise<boolean> {
+    const user = await this.getUsuarioActual();
+    if (!user) return false;
+
+    const { data, error } = await this.supabase
+      .from('perfiles')
+      .select('baneado')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (error || !data) return false;
+    return Boolean(data['baneado']);
+  }
+
+  async getUsuariosParaAdmin() {
+    const { data, error } = await this.supabase
+      .from('perfiles')
+      .select('id, nombre, email, rol, baneado, created_at')
+      .order('created_at', { ascending: false });
+
+    if (error) throw error;
+    return data || [];
+  }
+
+  async setEstadoBaneoUsuario(usuarioId: string, baneado: boolean) {
+    const { error } = await this.supabase
+      .rpc('cambiar_estado_baneo_usuario', {
+        target_user_id: usuarioId,
+        nuevo_estado: baneado
+      });
+
+    if (error) throw error;
+  }
 
 
 }

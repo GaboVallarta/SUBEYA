@@ -89,6 +89,14 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   esAdmin = false;
   usuarioActualId: string | null = null;
 
+
+  //baneando ando
+  usuarioBaneado = false;
+  modalUsuariosAbierto = false;
+  cargandoUsuarios = false;
+  usuariosLista: any[] = [];
+  
+
   constructor(
     private router: Router,
     private route: ActivatedRoute,
@@ -146,7 +154,7 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
       const user = await this.supabaseService.getUsuarioActual();
       this.usuarioActualId = user?.id || null;
       this.esAdmin = await this.supabaseService.esUsuarioAdmin();
-      console.log('🛡️ [ADMIN CHECK]', { usuarioActualId: this.usuarioActualId, esAdmin: this.esAdmin });
+      this.usuarioBaneado = await this.supabaseService.getEstadoBaneoActual();
       this.cdr.detectChanges();
     } catch (err) {
       console.error('❌ Error al cargar estado de usuario/admin:', err);
@@ -244,6 +252,12 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
   async publicarComentario() {
     this.errorComentario = '';
 
+    if (this.usuarioBaneado) {
+      this.errorComentario = 'Tu cuenta tiene restringida la publicación de comentarios.';
+      this.cdr.detectChanges();
+      return;
+    }
+
     if (!this.nuevoComentario.trim()) {
       this.errorComentario = 'Escribe algo antes de publicar.';
       return;
@@ -323,9 +337,8 @@ export class SelectUnitPage implements OnInit, AfterViewInit {
     });
 
     if (latLngs.length > 0) {
-      const polyline = L.polyline(latLngs, { color: colorRuta, weight: 5, opacity: 0.7 });
-      targetLayer.addLayer(polyline);
-      targetMap.fitBounds(polyline.getBounds(), { padding: [50, 50] });
+      const bounds = L.latLngBounds(latLngs);
+      targetMap.fitBounds(bounds, { padding: [50, 50] });
     }
   }
 
@@ -386,7 +399,7 @@ async cerrarSesion() {
   }
 }
 
-async borrarComentario(comentarioId: string) {
+  async borrarComentario(comentarioId: string) {
     const confirmar = window.confirm('¿Seguro que deseas eliminar este comentario?');
     if (!confirmar) return;
 
@@ -399,6 +412,45 @@ async borrarComentario(comentarioId: string) {
       alert('No se pudo eliminar el comentario.');
     }
   }
+
+
+  async abrirModalUsuarios() {
+    this.menuNavAbierto = false;
+    this.modalUsuariosAbierto = true;
+    await this.cargarUsuarios();
+  }
+
+  async cargarUsuarios() {
+    this.cargandoUsuarios = true;
+    this.cdr.detectChanges();
+    try {
+      this.usuariosLista = await this.supabaseService.getUsuariosParaAdmin();
+    } catch (error) {
+      console.error('❌ Error al cargar usuarios:', error);
+    } finally {
+      this.cargandoUsuarios = false;
+      this.cdr.detectChanges();
+    }
+  }
+
+  async toggleBanUsuario(usuario: any) {
+    const nuevoEstado = !usuario.baneado;
+    const accionTexto = nuevoEstado ? 'banear' : 'desbanear';
+    const confirmar = window.confirm(
+      `¿Seguro que deseas ${accionTexto} a ${usuario.nombre || usuario.email || 'este usuario'}?`
+    );
+    if (!confirmar) return;
+
+    try {
+      await this.supabaseService.setEstadoBaneoUsuario(usuario.id, nuevoEstado);
+      usuario.baneado = nuevoEstado;
+      this.cdr.detectChanges();
+    } catch (error: any) {
+      console.error(`❌ Error al ${accionTexto} usuario:`, error);
+      alert(error?.message || `No se pudo ${accionTexto} al usuario.`);
+    }
+  }
+
 
 
 
