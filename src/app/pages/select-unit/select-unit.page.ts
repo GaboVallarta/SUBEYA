@@ -20,7 +20,9 @@ import {
   IonInput,
   IonPopover,
   IonList,
-  IonLabel
+  IonLabel,
+  IonRefresher,
+  IonRefresherContent
 } from '@ionic/angular';
 import { addIcons } from 'ionicons';
 import {
@@ -61,7 +63,9 @@ import { SupabaseService } from '../../services/supabase';
     IonInput,
     IonPopover,
     IonList,
-    IonLabel
+    IonLabel,
+    IonRefresher,
+    IonRefresherContent
 
   ]
 })
@@ -448,6 +452,28 @@ async cerrarSesion() {
     } catch (error: any) {
       console.error(`❌ Error al ${accionTexto} usuario:`, error);
       alert(error?.message || `No se pudo ${accionTexto} al usuario.`);
+    }
+  }
+  async refrescarPagina(event: any) {
+    try {
+      await this.cargarEstadoUsuario();
+
+      const idRutaActual =
+        this.rutaActualId || this.route.snapshot.paramMap.get('id');
+
+      if (idRutaActual) {
+        await this.cargarDatosPorIdRuta(idRutaActual, this.numeroCamion);
+      }
+
+      if (this.map) {
+        this.map.invalidateSize();
+      }
+
+      this.cdr.detectChanges();
+    } catch (error) {
+      console.error('❌ Error al refrescar la página:', error);
+    } finally {
+      event?.target?.complete();
     }
   }
 

@@ -99,42 +99,18 @@ export class SupabaseService {
   }
 
   // Registrar usuario con correo, contraseña y crear su perfil
-  async registrarUsuario(email: string, password: string, nombre: string) {
-    const nombreLimpio = nombre.trim();
-
+async registrarUsuario(email: string, password: string, nombre: string) {
     const { data, error } = await this.supabase.auth.signUp({
-      email,
+      email: email.trim(),
       password,
       options: {
         data: {
-          nombre: nombreLimpio
+          nombre: nombre.trim()
         }
       }
     });
 
     if (error) throw error;
-
-    if (data.user) {
-      const { error: perfilError } = await this.supabase
-        .from('perfiles')
-        .upsert(
-          [
-            {
-              id: data.user.id,
-              nombre: nombreLimpio,
-              email: email,
-              rol: 'pasajero'
-            }
-          ],
-          { onConflict: 'id' }
-        );
-
-      if (perfilError) {
-        console.error('Error al crear/actualizar perfil:', perfilError);
-        throw perfilError;
-      }
-    }
-
     return data;
   }
 

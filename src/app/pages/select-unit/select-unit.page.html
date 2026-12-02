@@ -1,10 +1,12 @@
 <ion-header [translucent]="true">
   <ion-toolbar color="subeya">
-    <ion-title class="ion-text-center">
+    <ion-buttons slot="start" style="width: 44px; pointer-events: none;" aria-hidden="true"></ion-buttons>
+
+    <ion-title style="text-align: center; padding: 0;">
       <img
         src="assets/icon/encabezado.svg"
         alt="Subeya"
-        style="height: 32px; vertical-align: middle;"
+        style="height: 32px; vertical-align: middle; display: inline-block;"
       />
     </ion-title>
 
@@ -19,7 +21,6 @@
     </ion-buttons>
   </ion-toolbar>
 </ion-header>
-
 <!-- MENÚ DESPLEGABLE DE NAVEGACIÓN Y SESIÓN -->
 <ion-popover [isOpen]="menuNavAbierto" [event]="eventoMenuNav" (didDismiss)="menuNavAbierto = false">
   <ng-template>
@@ -60,6 +61,15 @@
 </ion-popover>
 
 <ion-content [fullscreen]="true" class="ion-padding">
+
+  <ion-refresher slot="fixed" (ionRefresh)="refrescarPagina($event)">
+    <ion-refresher-content
+      pulling-text="Desliza para actualizar"
+      refreshing-spinner="crescent"
+      refreshing-text="Actualizando...">
+    </ion-refresher-content>
+  </ion-refresher>
+
   <div id="container" style="max-width: 500px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
 
     <!-- BANNER CON DESPLEGABLE PARA CAMBIAR DE UNIDAD -->
