@@ -1,11 +1,13 @@
 import { Component } from '@angular/core';
-import { IonApp, IonRouterOutlet, IonCol, IonGrid, IonRow } from '@ionic/angular';
+import { IonApp, IonRouterOutlet } from '@ionic/angular';
+import { TutorialOverlayComponent } from './components/tutorial-overlay/tutorial-overlay.component';
 
 @Component({
   selector: 'app-root',
   templateUrl: 'app.component.html',
   styleUrls: ['app.component.scss'],
-  imports: [IonApp, IonRouterOutlet, IonCol, IonGrid, IonRow],
+  standalone: true,
+  imports: [IonApp, IonRouterOutlet, TutorialOverlayComponent],
 })
 export class AppComponent {
   constructor() {}
